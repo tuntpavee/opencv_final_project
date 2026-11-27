@@ -23,6 +23,14 @@ Image frame n ──► Extract brightness, blur, noise ──► Random Forest 
                                                                        └─► Reject (skip, move on to frame n+1)
 ```
 
+<p align="center">
+  <img src="images/training_flow.png" alt="Pre-process and model training flow" width="420">
+  &nbsp;&nbsp;
+  <img src="images/testing_flow.png" alt="Testing flow: accept or reject each image" width="220">
+</p>
+
+Training data is recorded from a camera in a **Gazebo simulation**, pre-processed, split 80/20, and used to train the model. At run time each input image is either accepted as usable for VIO or rejected.
+
 ---
 
 ## Features
@@ -66,6 +74,10 @@ Because the thresholds are derived from the data itself (`get_baselines`), they 
 
 Output CSV columns: `Filename, Class_Label, Brightness, Blurriness, SNR`. The included [`final_3tier_dataset.csv`](final_3tier_dataset.csv) holds **7,485 images**.
 
+Example run (thresholds found: blur Perfect ≥ 385.2 / Low ≥ 278.7, SNR Perfect ≥ 1.8 / Low ≥ 1.5):
+
+![extract.py output](images/pipeline_output.png)
+
 ---
 
 ## Model (`prediction.ipynb`)
@@ -92,7 +104,13 @@ The macro score is lower because a few classes are very rare (e.g. `perfect_ligh
 | Brightness | 32.3% |
 | Blurriness | 30.0% |
 
-The notebook also plots a feature correlation heatmap and the full confusion matrix.
+**Feature correlation:** the three features are only weakly correlated (max 0.33 between brightness and SNR), so each one adds separate information.
+
+<p align="center"><img src="images/correlation_matrix.png" alt="Feature correlation matrix" width="520"></p>
+
+**Confusion matrix:** almost all predictions fall on the diagonal. The few errors are mostly between neighbouring noise tiers (e.g. `perfect_noise` vs `low_noise`).
+
+<p align="center"><img src="images/confusion_matrix.png" alt="Random Forest confusion matrix" width="720"></p>
 
 ---
 
@@ -103,6 +121,7 @@ opencv_final_project/
 ├── extract.py                # Augmentation, feature extraction, labelling → CSV
 ├── prediction.ipynb          # Random Forest training, evaluation, plots
 ├── final_3tier_dataset.csv   # Generated feature dataset (7,485 rows)
+├── images/                   # Figures used in this README
 └── data/                     # (not tracked) raw images
     └── ori_file/
         ├── perfect_output/
